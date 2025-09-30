@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2 class="mb-2">My Expenses</h2>
+<div class="mb-2">
+    <h4>Total Expenses: ₹{{ total_expense }}</h4>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-2 mb-2">
+    <div class="col-md-6">
+        <canvas id="monthlyChart" width="400" height="180"></canvas>
+    </div>
+    <div class="col-md-6">
+        <canvas id="categoryChart" width="400" height="180"></canvas>
+    </div>
+</div>
+
+<!-- Hidden JSON data for Pie chart -->
+{{ categories|json_script:"cat-labels" }}
+{{ category_amounts|json_script:"cat-data" }}
+
+<!-- Expenses Table -->
+<div class="table-responsive mb-3">
+<table class="table table-striped table-bordered mb-0">
+    <thead class="table-dark">
+        <tr>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Amount</th>
+            <th>Description</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for exp in expenses %}
+        <tr>
+            <td>{{ exp.date }}</td>
+            <td>{{ exp.category }}</td>
+            <td>{{ exp.amount }}</td>
+            <td>{{ exp.description }}</td>
+            <td>
+                <a href="{% url 'expense_edit' exp.id %}" class="btn btn-sm btn-primary">Edit</a>
+                <a href="{% url 'expense_delete' exp.id %}" class="btn btn-sm btn-danger">Delete</a>
+            </td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="5">No expenses found.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<!-- Add Expense Button -->
+<a href="{% url 'expense_create' %}" class="btn btn-success mb-3">
+    <i class="bi bi-plus-circle"></i> Add Expense
+</a>
+
+<!-- Chart.js Scripts -->
+<script>
+    // Monthly Bar Chart
+    const ctxMonthly = document.getElementById('monthlyChart').getContext('2d');
+    new Chart(ctxMonthly, {
+        type: 'bar',
+        data: {
+            labels: {{ months|safe }},
+            datasets: [{
+                label: 'Monthly Expenses',
+                data: {{ monthly_amounts|safe }},
+                backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+
+    // Category Pie Chart
+    const ctxCategory = document.getElementById('categoryChart').getContext('2d');
+    const catLabels = JSON.parse(document.getElementById('cat-labels').textContent);
+    const catData = JSON.parse(document.getElementById('cat-data').textContent);
+
+    new Chart(ctxCategory, {
+        type: 'pie',
+        data: {
+            labels: catLabels,
+            datasets: [{
+                data: catData, // <-- Use numbers directly
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.6)',
+                    'rgba(54, 162, 235, 0.6)',
+                    'rgba(255, 206, 86, 0.6)',
+                    'rgba(75, 192, 192, 0.6)',
+                    'rgba(153, 102, 255, 0.6)',
+                    'rgba(46, 4, 129, 0.6)',
+                    'rgba(24, 245, 72, 0.6)',
+                    'rgba(202, 31, 188, 0.6)',
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+</script>
+
+{% endblock %}
